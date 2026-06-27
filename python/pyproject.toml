@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jsonpath-oracle"
+version = "1.0.0"
+description = "Reference JSONPath oracle and conformance harness for jsonpath-engine."
+requires-python = ">=3.10"
+authors = [{ name = "shyanne-townsend" }]
+license = { text = "MIT" }
+
+[project.scripts]
+jsonpath-oracle = "jsonpath_oracle.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["jsonpath_oracle*"]
