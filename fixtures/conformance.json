@@ -1,0 +1,375 @@
+{
+  "description": "Shared JSONPath conformance suite. Each case has a query, the name of a JSON input document (under fixtures/), and the expected list of matched values in document order. Both the TypeScript engine and the Python harness/oracle consume this file. Cases with `unordered: true` may be compared as multisets.",
+  "documents": {
+    "bookstore": "bookstore.json",
+    "misc": "misc.json"
+  },
+  "cases": [
+    {
+      "name": "root identity",
+      "query": "$",
+      "document": "misc",
+      "expected": [
+        {
+          "numbers": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "matrix": [[1, 2, 3], [4, 5, 6], [7, 8, 9]],
+          "users": [
+            { "name": "alice", "age": 30, "active": true, "roles": ["admin", "user"] },
+            { "name": "bob", "age": 17, "active": false, "roles": ["user"] },
+            { "name": "carol", "age": 45, "active": true, "roles": [] },
+            { "name": "dave", "age": 25, "active": true, "roles": ["user", "editor"] }
+          ],
+          "config": {
+            "feature": { "enabled": true, "level": 3 },
+            "nested": { "deep": { "value": "found", "n": 42 } }
+          },
+          "mixed": [1, "two", true, null, { "k": "v" }, [9, 8]],
+          "empty": [],
+          "nullable": null
+        }
+      ]
+    },
+    {
+      "name": "simple child dot",
+      "query": "$.expensive",
+      "document": "bookstore",
+      "expected": [10]
+    },
+    {
+      "name": "nested child dot",
+      "query": "$.store.bicycle.color",
+      "document": "bookstore",
+      "expected": ["red"]
+    },
+    {
+      "name": "bracket name selector",
+      "query": "$['store']['bicycle']['price']",
+      "document": "bookstore",
+      "expected": [399]
+    },
+    {
+      "name": "missing key yields empty",
+      "query": "$.store.nonexistent",
+      "document": "bookstore",
+      "expected": []
+    },
+    {
+      "name": "array index",
+      "query": "$.numbers[3]",
+      "document": "misc",
+      "expected": [3]
+    },
+    {
+      "name": "array negative index",
+      "query": "$.numbers[-1]",
+      "document": "misc",
+      "expected": [9]
+    },
+    {
+      "name": "array negative index 2",
+      "query": "$.numbers[-3]",
+      "document": "misc",
+      "expected": [7]
+    },
+    {
+      "name": "index out of range",
+      "query": "$.numbers[99]",
+      "document": "misc",
+      "expected": []
+    },
+    {
+      "name": "first book title",
+      "query": "$.store.book[0].title",
+      "document": "bookstore",
+      "expected": ["Sayings of the Century"]
+    },
+    {
+      "name": "wildcard over array",
+      "query": "$.numbers[*]",
+      "document": "misc",
+      "expected": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    },
+    {
+      "name": "wildcard over object values",
+      "query": "$.config.feature.*",
+      "document": "misc",
+      "expected": [true, 3]
+    },
+    {
+      "name": "wildcard book titles via index then dot",
+      "query": "$.store.book[*].author",
+      "document": "bookstore",
+      "expected": ["Nigel Rees", "Evelyn Waugh", "Herman Melville", "J. R. R. Tolkien"]
+    },
+    {
+      "name": "dot wildcard then field",
+      "query": "$.store.*",
+      "document": "bookstore",
+      "expected": [
+        [
+          { "category": "reference", "author": "Nigel Rees", "title": "Sayings of the Century", "price": 8.95, "tags": ["quotes", "wisdom"] },
+          { "category": "fiction", "author": "Evelyn Waugh", "title": "Sword of Honour", "price": 12.99, "tags": ["war"] },
+          { "category": "fiction", "author": "Herman Melville", "title": "Moby Dick", "isbn": "0-553-21311-3", "price": 8.99, "tags": ["sea", "whale", "classic"] },
+          { "category": "fiction", "author": "J. R. R. Tolkien", "title": "The Lord of the Rings", "isbn": "0-395-19395-8", "price": 22.99, "tags": ["fantasy", "classic"] }
+        ],
+        { "color": "red", "price": 399 }
+      ]
+    },
+    {
+      "name": "slice basic",
+      "query": "$.numbers[2:5]",
+      "document": "misc",
+      "expected": [2, 3, 4]
+    },
+    {
+      "name": "slice with step",
+      "query": "$.numbers[0:10:2]",
+      "document": "misc",
+      "expected": [0, 2, 4, 6, 8]
+    },
+    {
+      "name": "slice open start",
+      "query": "$.numbers[:3]",
+      "document": "misc",
+      "expected": [0, 1, 2]
+    },
+    {
+      "name": "slice open end",
+      "query": "$.numbers[7:]",
+      "document": "misc",
+      "expected": [7, 8, 9]
+    },
+    {
+      "name": "slice negative bounds",
+      "query": "$.numbers[-3:]",
+      "document": "misc",
+      "expected": [7, 8, 9]
+    },
+    {
+      "name": "slice negative step reverse",
+      "query": "$.numbers[::-1]",
+      "document": "misc",
+      "expected": [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
+    },
+    {
+      "name": "slice negative step partial",
+      "query": "$.numbers[5:1:-1]",
+      "document": "misc",
+      "expected": [5, 4, 3, 2]
+    },
+    {
+      "name": "slice step zero yields empty",
+      "query": "$.numbers[0:5:0]",
+      "document": "misc",
+      "expected": []
+    },
+    {
+      "name": "union of indices",
+      "query": "$.numbers[0,2,4]",
+      "document": "misc",
+      "expected": [0, 2, 4]
+    },
+    {
+      "name": "union of names",
+      "query": "$.store.bicycle['color','price']",
+      "document": "bookstore",
+      "expected": ["red", 399]
+    },
+    {
+      "name": "union duplicate index produces duplicate",
+      "query": "$.numbers[1,1]",
+      "document": "misc",
+      "expected": [1, 1]
+    },
+    {
+      "name": "descendant author",
+      "query": "$..author",
+      "document": "bookstore",
+      "expected": ["Nigel Rees", "Evelyn Waugh", "Herman Melville", "J. R. R. Tolkien"]
+    },
+    {
+      "name": "descendant price",
+      "query": "$..price",
+      "document": "bookstore",
+      "expected": [8.95, 12.99, 8.99, 22.99, 399]
+    },
+    {
+      "name": "descendant deep value",
+      "query": "$..value",
+      "document": "misc",
+      "expected": ["found"]
+    },
+    {
+      "name": "descendant wildcard count via name",
+      "query": "$.config..n",
+      "document": "misc",
+      "expected": [42]
+    },
+    {
+      "name": "descendant index zero",
+      "query": "$.store.book[*].tags..[0]",
+      "document": "bookstore",
+      "expected": ["quotes", "war", "sea", "fantasy"]
+    },
+    {
+      "name": "filter price less than ten",
+      "query": "$.store.book[?(@.price < 10)].title",
+      "document": "bookstore",
+      "expected": ["Sayings of the Century", "Moby Dick"]
+    },
+    {
+      "name": "filter price greater equal",
+      "query": "$.store.book[?(@.price >= 10)].title",
+      "document": "bookstore",
+      "expected": ["Sword of Honour", "The Lord of the Rings"]
+    },
+    {
+      "name": "filter equality on string",
+      "query": "$.store.book[?(@.category == 'reference')].author",
+      "document": "bookstore",
+      "expected": ["Nigel Rees"]
+    },
+    {
+      "name": "filter inequality",
+      "query": "$.store.book[?(@.category != 'fiction')].title",
+      "document": "bookstore",
+      "expected": ["Sayings of the Century"]
+    },
+    {
+      "name": "filter existence isbn",
+      "query": "$.store.book[?(@.isbn)].title",
+      "document": "bookstore",
+      "expected": ["Moby Dick", "The Lord of the Rings"]
+    },
+    {
+      "name": "filter negated existence",
+      "query": "$.store.book[?(!@.isbn)].title",
+      "document": "bookstore",
+      "expected": ["Sayings of the Century", "Sword of Honour"]
+    },
+    {
+      "name": "filter boolean and",
+      "query": "$.store.book[?(@.price > 8 && @.price < 9)].title",
+      "document": "bookstore",
+      "expected": ["Sayings of the Century", "Moby Dick"]
+    },
+    {
+      "name": "filter boolean or",
+      "query": "$.store.book[?(@.category == 'reference' || @.price > 20)].title",
+      "document": "bookstore",
+      "expected": ["Sayings of the Century", "The Lord of the Rings"]
+    },
+    {
+      "name": "filter compare to absolute root",
+      "query": "$.store.book[?(@.price < $.expensive)].title",
+      "document": "bookstore",
+      "expected": ["Sayings of the Century", "Moby Dick"]
+    },
+    {
+      "name": "filter on users active",
+      "query": "$.users[?(@.active == true)].name",
+      "document": "misc",
+      "expected": ["alice", "carol", "dave"]
+    },
+    {
+      "name": "filter on users age",
+      "query": "$.users[?(@.age >= 18 && @.active == true)].name",
+      "document": "misc",
+      "expected": ["alice", "carol", "dave"]
+    },
+    {
+      "name": "filter length function on roles",
+      "query": "$.users[?(length(@.roles) == 2)].name",
+      "document": "misc",
+      "expected": ["alice", "dave"]
+    },
+    {
+      "name": "filter length zero",
+      "query": "$.users[?(length(@.roles) == 0)].name",
+      "document": "misc",
+      "expected": ["carol"]
+    },
+    {
+      "name": "filter count over book array",
+      "query": "$[?(count(@.book[*]) == 4)]",
+      "document": "bookstore",
+      "expected": [
+        {
+          "book": [
+            { "category": "reference", "author": "Nigel Rees", "title": "Sayings of the Century", "price": 8.95, "tags": ["quotes", "wisdom"] },
+            { "category": "fiction", "author": "Evelyn Waugh", "title": "Sword of Honour", "price": 12.99, "tags": ["war"] },
+            { "category": "fiction", "author": "Herman Melville", "title": "Moby Dick", "isbn": "0-553-21311-3", "price": 8.99, "tags": ["sea", "whale", "classic"] },
+            { "category": "fiction", "author": "J. R. R. Tolkien", "title": "The Lord of the Rings", "isbn": "0-395-19395-8", "price": 22.99, "tags": ["fantasy", "classic"] }
+          ],
+          "bicycle": { "color": "red", "price": 399 }
+        }
+      ]
+    },
+    {
+      "name": "filter descendant prices",
+      "query": "$..book[?(@.price < 10)].title",
+      "document": "bookstore",
+      "expected": ["Sayings of the Century", "Moby Dick"]
+    },
+    {
+      "name": "length on string",
+      "query": "$.store.book[?(length(@.title) < 11)].title",
+      "document": "bookstore",
+      "expected": ["Moby Dick"]
+    },
+    {
+      "name": "nested filter tags contains via wildcard count",
+      "query": "$.store.book[?(count(@.tags[*]) >= 3)].title",
+      "document": "bookstore",
+      "expected": ["Moby Dick"]
+    },
+    {
+      "name": "matrix slice rows",
+      "query": "$.matrix[1][*]",
+      "document": "misc",
+      "expected": [4, 5, 6]
+    },
+    {
+      "name": "matrix descendant numbers",
+      "query": "$.matrix[*]..[0]",
+      "document": "misc",
+      "expected": [1, 4, 7]
+    },
+    {
+      "name": "wildcard then wildcard",
+      "query": "$.matrix[*][*]",
+      "document": "misc",
+      "expected": [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    },
+    {
+      "name": "empty array wildcard",
+      "query": "$.empty[*]",
+      "document": "misc",
+      "expected": []
+    },
+    {
+      "name": "null value selected",
+      "query": "$.nullable",
+      "document": "misc",
+      "expected": [null]
+    },
+    {
+      "name": "filter comparison with negative",
+      "query": "$.numbers[?(@ < 3)]",
+      "document": "misc",
+      "expected": [0, 1, 2]
+    },
+    {
+      "name": "filter current item equals",
+      "query": "$.numbers[?(@ == 5)]",
+      "document": "misc",
+      "expected": [5]
+    },
+    {
+      "name": "descendant wildcard all leaves of feature",
+      "query": "$.config.feature..*",
+      "document": "misc",
+      "expected": [true, 3]
+    }
+  ]
+}
